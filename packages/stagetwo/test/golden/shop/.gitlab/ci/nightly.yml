@@ -1,0 +1,7 @@
+# Converted from .teamcity/Shop/buildTypes/Shop_Nightly.xml.
+shop-nightly:
+  script:
+    - |-
+      # Refresh test data
+      # Deploys the database (sqlcmd)
+      sqlcmd -S test-db -i refresh.sql

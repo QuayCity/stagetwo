@@ -1,0 +1,17 @@
+@Library('shop-steps@v2') _
+pipeline {
+  agent any
+  stages {
+    stage('Build') {
+      steps {
+        buildDotnet(solution: 'orders.sln')
+        sh 'echo done'
+      }
+    }
+    stage('Deploy') {
+      steps {
+        deployShop()
+      }
+    }
+  }
+}

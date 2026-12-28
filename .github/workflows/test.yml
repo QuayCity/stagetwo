@@ -1,0 +1,130 @@
+# Every pull request and every push to main: the whole test suite.
+#   core   type check, unit tests and the CLI contract, on the TypeScript and on the single file
+#   cli    the single-file CLI builds and runs on Windows too (macOS is built only for releases: its runners cost ten times as much)
+#   desktop  the desktop app type checks, builds and lints
+#   e2e    the screens in a browser: the flows, console errors and an accessibility scan
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    name: Core and CLI
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: packages/stagetwo
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: packages/stagetwo/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: The CLI contract
+        run: npm run test:cli
+      - name: Build the single-file CLI
+        run: npm run build:cli
+      - name: The CLI contract on the single file
+        run: STAGETWO_CLI="$PWD/build/stagetwo" npm run test:cli
+
+  cli:
+    name: Single-file CLI on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+        working-directory: packages/stagetwo
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: packages/stagetwo/package-lock.json
+      - run: npm ci
+      - name: Unit tests
+        run: npm test
+      - name: Build the single-file CLI
+        run: npm run build:cli
+      - name: The CLI contract on the single file
+        run: |
+          exe=build/stagetwo
+          if [ "$RUNNER_OS" = Windows ]; then exe=build/stagetwo.exe; fi
+          STAGETWO_CLI="$(node -p "require('path').resolve('$exe')")" npm run test:cli
+
+  desktop:
+    name: Desktop app
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            apps/desktop/package-lock.json
+            packages/stagetwo/package-lock.json
+      # The main process bundles the core, and the screens' type check reads it: its packages too.
+      - run: npm ci
+        working-directory: packages/stagetwo
+      - run: npm ci
+      - name: Type check and build the screens
+        run: npm run build
+      - name: Lint
+        run: npm run lint
+      - name: Unit tests
+        run: npm test
+      - name: Build the main process
+        run: npm run build:electron
+
+  e2e:
+    name: Screens in a browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            apps/desktop/package-lock.json
+            e2e/package-lock.json
+            packages/stagetwo/package-lock.json
+      - run: npm ci
+        working-directory: packages/stagetwo
+      - run: npm ci
+        working-directory: apps/desktop
+      - run: npm ci && npx playwright install --with-deps chromium
+        working-directory: e2e
+      - name: The flows, against the screens with the core's sample data
+        run: npx playwright test --project=ui
+        working-directory: e2e

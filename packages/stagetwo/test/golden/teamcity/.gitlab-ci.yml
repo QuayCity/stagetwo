@@ -1,0 +1,20 @@
+# Converted from .teamcity/Legacy/buildTypes/Legacy_Package.xml, .teamcity/settings.kts: each runs as a child pipeline.
+variables:
+  DEPLOY_TARGET:
+    value: test
+    options:
+      - test
+      - production
+    description: Where to deploy
+package-legacy:
+  trigger:
+    include: .gitlab/ci/package-legacy.yml
+    strategy: depend
+    forward:
+      pipeline_variables: true
+teamcity:
+  trigger:
+    include: .gitlab/ci/teamcity.yml
+    strategy: depend
+    forward:
+      pipeline_variables: true

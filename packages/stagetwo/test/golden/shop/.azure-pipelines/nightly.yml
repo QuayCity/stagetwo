@@ -1,0 +1,13 @@
+# Converted from .teamcity/Shop/buildTypes/Shop_Nightly.xml.
+trigger: none
+pr: none
+jobs:
+  - job: shop_nightly
+    displayName: Nightly
+    pool:
+      vmImage: ubuntu-latest
+    steps:
+      - checkout: self
+      # Deploys the database (sqlcmd).
+      - bash: sqlcmd -S test-db -i refresh.sql
+        displayName: Refresh test data

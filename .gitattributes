@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.png binary
+# Fixtures must keep their exact bytes (CRLF, BOM) across checkouts.
+packages/stagetwo/test/fixtures/** -text
+# The old Windows build ran batch files with CRLF line endings.
+testbed/**/*.bat eol=crlf

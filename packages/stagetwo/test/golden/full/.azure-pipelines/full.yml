@@ -1,0 +1,102 @@
+# Converted from Jenkinsfile.
+trigger:
+  branches:
+    include:
+      - '*'
+pr:
+  branches:
+    include:
+      - '*'
+schedules:
+  - cron: 15 2 * * 1-5
+    displayName: 'Scheduled: 15 2 * * 1-5'
+    branches:
+      include:
+        - '*'
+    always: true
+parameters:
+  - name: TARGET_ENV
+    displayName: Where to deploy
+    type: string
+    default: test
+  - name: DRY_RUN
+    displayName: Only show what would change
+    type: boolean
+    default: true
+  - name: REGION
+    displayName: Region
+    type: string
+    default: eu
+    values:
+      - eu
+      - us
+variables:
+  TARGET_ENV: ${{ parameters.TARGET_ENV }}
+  BUILD_NUMBER: $(Build.BuildId)
+  APP: shop
+jobs:
+  - job: build
+    displayName: Build
+    pool:
+      vmImage: ubuntu-latest
+    container: node:24
+    timeoutInMinutes: 30
+    steps:
+      - checkout: self
+      - bash: |-
+          echo "Building ${APP} #${BUILD_NUMBER} for ${TARGET_ENV}"
+          npm ci
+        displayName: Build
+        env:
+          DB: $(SHOP_DB)
+      - bash: npm run build
+        displayName: Build
+        workingDirectory: web
+        env:
+          DB: $(SHOP_DB)
+      - task: CopyFiles@2
+        displayName: Build
+        inputs:
+          Contents: |-
+            web/dist/**
+            reports/*.xml
+          TargetFolder: $(Build.ArtifactStagingDirectory)/full-1
+      - publish: $(Build.ArtifactStagingDirectory)/full-1
+        artifact: full-artifacts
+        displayName: 'Build: publish'
+      - bash: echo "$REG_PASS" | docker login -u "$REG_USER" --password-stdin
+        displayName: Release
+        condition: and(succeeded(), or(eq(variables['Build.SourceBranch'], 'refs/heads/main'), startsWith(variables['Build.SourceBranch'], 'refs/heads/release/')))
+        env:
+          DB: $(SHOP_DB)
+          REG_USER: $(REGISTRY_USER)
+          REG_PASS: $(REGISTRY_PASSWORD)
+      # Not converted (Jenkinsfile line 43); do this by hand, then remove this step:
+      # script {
+      #     def version = readFile('VERSION').trim()
+      #     currentBuild.displayName = version
+      # }
+      - script: 'echo "Not converted from Jenkinsfile line 43: see the comment above this step in the pipeline file." && exit 1'
+        displayName: 'Release: not converted yet'
+        condition: and(succeeded(), or(eq(variables['Build.SourceBranch'], 'refs/heads/main'), startsWith(variables['Build.SourceBranch'], 'refs/heads/release/')))
+      # Not converted (Jenkinsfile line 47); do this by hand, then remove this step:
+      # slackSend channel: '#releases', message: 'Released'
+      - script: 'echo "Not converted from Jenkinsfile line 47: see the comment above this step in the pipeline file." && exit 1'
+        displayName: 'Release: not converted yet'
+        condition: and(succeeded(), or(eq(variables['Build.SourceBranch'], 'refs/heads/main'), startsWith(variables['Build.SourceBranch'], 'refs/heads/release/')))
+      # Deploys the database (flyway).
+      - bash: flyway -url=$DB migrate
+        displayName: Release
+        condition: and(succeeded(), or(eq(variables['Build.SourceBranch'], 'refs/heads/main'), startsWith(variables['Build.SourceBranch'], 'refs/heads/release/')))
+        env:
+          DB: $(SHOP_DB)
+      - bash: echo 'Done'
+        displayName: After (always)
+        condition: always()
+        env:
+          DB: $(SHOP_DB)
+      - bash: ./notify.sh failed
+        displayName: After (on failure)
+        condition: failed()
+        env:
+          DB: $(SHOP_DB)

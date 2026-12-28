@@ -1,0 +1,90 @@
+# Converted from .teamcity/settings.kts.
+trigger:
+  branches:
+    include:
+      - main
+      - release/*
+pr:
+  branches:
+    include:
+      - '*'
+schedules:
+  - cron: 30 2 * * *
+    displayName: 'Scheduled: 30 2 * * *'
+    branches:
+      include:
+        - '*'
+    always: true
+parameters:
+  - name: DEPLOY_TARGET
+    displayName: Where to deploy
+    type: string
+    default: test
+    values:
+      - test
+      - production
+variables:
+  DEPLOY_TARGET: ${{ parameters.DEPLOY_TARGET }}
+  BRANCH_NAME: $(Build.SourceBranchName)
+  BUILD_NUMBER: $(Build.BuildId)
+  APP: shop
+jobs:
+  - job: build
+    displayName: Build and test
+    condition: and(succeeded(), or(in(variables['Build.Reason'], 'IndividualCI', 'BatchedCI'), eq(variables['Build.Reason'], 'PullRequest'), eq(variables['Build.Reason'], 'Manual')))
+    pool:
+      vmImage: ubuntu-latest
+    steps:
+      - checkout: self
+      - bash: dotnet build Shop.sln -c Release
+        displayName: Build
+      - bash: dotnet test Shop.Tests/Shop.Tests.csproj
+        displayName: Test
+      - bash: |-
+          echo "Building ${APP} ${BUILD_NUMBER} on ${BRANCH_NAME}"
+          echo "$HOME is home"
+        displayName: Version
+      - task: CopyFiles@2
+        displayName: Artifacts
+        inputs:
+          Contents: |-
+            Shop/bin/Release/**
+            reports/*.xml
+          TargetFolder: $(Build.ArtifactStagingDirectory)/teamcity-1
+      - publish: $(Build.ArtifactStagingDirectory)/teamcity-1
+        artifact: teamcity-artifacts
+        displayName: 'Artifacts: publish'
+      - bash: rm -rf tmp
+        displayName: After (always)
+        condition: always()
+  - job: deploy
+    displayName: Deploy
+    dependsOn:
+      - build
+    condition: and(succeeded(), eq(variables['Build.Reason'], 'Manual'))
+    pool:
+      vmImage: windows-latest
+    steps:
+      - checkout: self
+      # Deploys the database (sqlpackage).
+      - pwsh: SqlPackage /Action:Publish /SourceFile:Shop.dacpac /TargetServerName:$env:DEPLOY_TARGET-db /TargetPassword:$env:DB_PASSWORD
+        displayName: Deploy database
+        env:
+          DEPLOY_TARGET: ${{ parameters.DEPLOY_TARGET }}
+          DB_PASSWORD: $(DB_PASSWORD)
+      - script: curl -X POST %TEAMCITY_SERVERURL%/notify
+        displayName: Notify
+        env:
+          DEPLOY_TARGET: ${{ parameters.DEPLOY_TARGET }}
+          DB_PASSWORD: $(DB_PASSWORD)
+  - job: nightly
+    displayName: Nightly refresh
+    condition: and(succeeded(), eq(variables['Build.Reason'], 'Schedule'))
+    pool:
+      vmImage: ubuntu-latest
+    container: flyway/flyway:11
+    steps:
+      - checkout: self
+      # Deploys the database (flyway).
+      - bash: flyway -url=${TEST_DB_URL} clean migrate
+        displayName: Refresh test data

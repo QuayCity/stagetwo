@@ -1,0 +1,60 @@
+@Library('shop-steps') _
+
+// Most of what a declarative pipeline can hold, for the readers and writers.
+pipeline {
+    agent { docker { image 'node:24' } }
+    parameters {
+        string(name: 'TARGET_ENV', defaultValue: 'test', description: 'Where to deploy')
+        booleanParam(name: 'DRY_RUN', defaultValue: true, description: 'Only show what would change')
+        choice(name: 'REGION', choices: ['eu', 'us'], description: 'Region')
+    }
+    triggers {
+        cron('H 2 * * 1-5')
+    }
+    options {
+        timeout(time: 30, unit: 'MINUTES')
+    }
+    environment {
+        APP = 'shop'
+        DB = credentials('shop-db')
+    }
+    stages {
+        stage('Build') {
+            steps {
+                sh """
+                    echo "Building ${APP} #${env.BUILD_NUMBER} for ${params.TARGET_ENV}"
+                    npm ci
+                """
+                dir('web') {
+                    sh 'npm run build'
+                }
+                archiveArtifacts artifacts: 'web/dist/**, reports/*.xml'
+            }
+        }
+        stage('Release') {
+            when {
+                beforeAgent true
+                anyOf { branch 'main'; branch 'release/*' }
+            }
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'registry', usernameVariable: 'REG_USER', passwordVariable: 'REG_PASS')]) {
+                    sh 'echo "$REG_PASS" | docker login -u "$REG_USER" --password-stdin'
+                }
+                script {
+                    def version = readFile('VERSION').trim()
+                    currentBuild.displayName = version
+                }
+                slackSend channel: '#releases', message: 'Released'
+                sh 'flyway -url=$DB migrate'
+            }
+        }
+    }
+    post {
+        always {
+            echo 'Done'
+        }
+        failure {
+            sh './notify.sh failed'
+        }
+    }
+}

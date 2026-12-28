@@ -1,0 +1,13 @@
+# A library and a repository that uses it, next to this folder.
+
+[project]
+name = "library-project"
+
+[[repos]]
+path = "../shop-steps"
+
+[[repos]]
+path = "../orders"
+
+[libraries.shop-steps]
+github = "quaycity/shop-steps"

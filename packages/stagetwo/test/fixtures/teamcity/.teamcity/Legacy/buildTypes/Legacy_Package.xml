@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<build-type xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="00000000-0000-0000-0000-000000000001" xsi:noNamespaceSchemaLocation="https://www.jetbrains.com/teamcity/schemas/2025.1/project-config.xsd">
+  <name>Package legacy</name>
+  <description>The old packaging build, kept in XML</description>
+  <settings>
+    <options>
+      <option name="artifactRules" value="out/*.nupkg" />
+    </options>
+    <parameters>
+      <param name="env.CONFIGURATION" value="Release" />
+      <param name="nuget.key" value="credentialsJSON:22222222-2222-2222-2222-222222222222" spec="password display='hidden'" />
+    </parameters>
+    <build-runners>
+      <runner id="RUNNER_1" name="Restore" type="simpleRunner">
+        <parameters>
+          <param name="script.content" value="nuget restore Legacy.sln&#xA;msbuild Legacy.sln /p:Configuration=%env.CONFIGURATION%" />
+          <param name="teamcity.step.mode" value="default" />
+        </parameters>
+      </runner>
+      <runner id="RUNNER_2" name="Pack" type="Maven2">
+        <parameters>
+          <param name="goals" value="package" />
+          <param name="runnerArgs" value="-DskipTests &quot;-Dkey=%nuget.key%&quot;" />
+        </parameters>
+      </runner>
+      <runner id="RUNNER_3" name="Upload" type="jetbrains.nunit">
+        <parameters>
+          <param name="nunit_path" value="tools/nunit" />
+        </parameters>
+      </runner>
+    </build-runners>
+    <build-triggers>
+      <build-trigger id="TRIGGER_1" type="schedulingTrigger">
+        <parameters>
+          <param name="schedulingPolicy" value="weekly" />
+          <param name="dayOfWeek" value="Sunday" />
+          <param name="hour" value="4" />
+          <param name="minute" value="0" />
+        </parameters>
+      </build-trigger>
+    </build-triggers>
+    <snapshot-dependencies>
+      <depend-on sourceBuildTypeId="Shop_Build" />
+    </snapshot-dependencies>
+  </settings>
+</build-type>

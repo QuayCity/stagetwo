@@ -1,0 +1,8 @@
+# Converted from ci/Jenkinsfile.release.
+build:
+  tags:
+    - windows
+  script:
+    - |-
+      # Package
+      msbuild Shop.sln /p:Configuration=Release

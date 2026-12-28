@@ -1,0 +1,21 @@
+# Converted from .teamcity/settings.kts.
+trigger: none
+pr: none
+jobs:
+  - job: build
+    displayName: Build and test
+    pool:
+      vmImage: ubuntu-latest
+    steps:
+      - checkout: self
+      - bash: dotnet build && dotnet test
+        displayName: script
+  - job: deploydatabase
+    displayName: Deploy database
+    pool:
+      vmImage: ubuntu-latest
+    steps:
+      - checkout: self
+      # Deploys the database (sqlpackage).
+      - bash: SqlPackage /Action:Publish /SourceFile:Shop.dacpac
+        displayName: script

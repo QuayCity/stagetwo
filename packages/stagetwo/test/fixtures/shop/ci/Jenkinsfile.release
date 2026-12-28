@@ -1,0 +1,8 @@
+node('windows') {
+    stage('Checkout') {
+        checkout scm
+    }
+    stage('Package') {
+        bat 'msbuild Shop.sln /p:Configuration=Release'
+    }
+}

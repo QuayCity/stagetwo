@@ -1,0 +1,50 @@
+// One pipeline: restore, build, test, publish. A multibranch job builds every branch.
+pipeline {
+    agent { label 'dotnet' }
+    options {
+        timestamps()
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+        timeout(time: 20, unit: 'MINUTES')
+    }
+    triggers {
+        cron(env.BRANCH_NAME == 'main' ? 'H 3 * * *' : '')
+    }
+    environment {
+        DOTNET_CLI_TELEMETRY_OPTOUT = '1'
+        CONFIGURATION = 'Release'
+    }
+    stages {
+        stage('Restore') {
+            steps {
+                sh 'dotnet restore hello-api.sln'
+            }
+        }
+        stage('Build') {
+            steps {
+                sh 'dotnet build hello-api.sln -c $CONFIGURATION --no-restore'
+            }
+        }
+        stage('Test') {
+            steps {
+                sh 'dotnet test hello-api.sln -c $CONFIGURATION --no-build --logger "junit;LogFilePath=$WORKSPACE/TestResults/{assembly}.xml"'
+            }
+            post {
+                always {
+                    junit 'TestResults/*.xml'
+                }
+            }
+        }
+        stage('Publish') {
+            when { branch 'main' }
+            steps {
+                sh 'dotnet publish src/HelloApi/HelloApi.csproj -c $CONFIGURATION --no-build -o out/hello-api'
+                archiveArtifacts artifacts: 'out/hello-api/**', fingerprint: true
+            }
+        }
+    }
+    post {
+        cleanup {
+            cleanWs()
+        }
+    }
+}

@@ -1,0 +1,66 @@
+# Converted from Jenkinsfile.
+variables:
+  TARGET_ENV:
+    value: test
+    description: Where to deploy
+  DRY_RUN:
+    value: 'true'
+    options:
+      - 'true'
+      - 'false'
+    description: Only show what would change
+  REGION:
+    value: eu
+    options:
+      - eu
+      - us
+    description: Region
+  BUILD_NUMBER: $CI_PIPELINE_IID
+  APP: shop
+  DB: $SHOP_DB
+# Not converted (Jenkinsfile line 43):
+# script {
+#     def version = readFile('VERSION').trim()
+#     currentBuild.displayName = version
+# }
+# Not converted (Jenkinsfile line 47):
+# slackSend channel: '#releases', message: 'Released'
+# Do these by hand, then remove their lines from the script.
+build:
+  timeout: 30 minutes
+  image: node:24
+  script:
+    - |-
+      # Build
+      echo "Building ${APP} #${BUILD_NUMBER} for ${TARGET_ENV}"
+      npm ci
+      (
+        cd 'web'
+        npm run build
+      )
+    - |-
+      # Release (only when the condition holds)
+      if { [ "${CI_COMMIT_BRANCH:-}" = "main" ]; } || { case "${CI_COMMIT_BRANCH:-}" in release/*) true ;; *) false ;; esac; }; then
+        (
+          export REG_USER="$REGISTRY_USER"
+          export REG_PASS="$REGISTRY_PASSWORD"
+          echo "$REG_PASS" | docker login -u "$REG_USER" --password-stdin
+        )
+        echo "Not converted from Jenkinsfile line 43: see the comment above this job." && exit 1
+        echo "Not converted from Jenkinsfile line 47: see the comment above this job." && exit 1
+        # Deploys the database (flyway)
+        flyway -url=$DB migrate
+      fi
+  after_script:
+    - |-
+      # After (always)
+      echo 'Done'
+    - |-
+      # After (on failure)
+      if [ "$CI_JOB_STATUS" = "failed" ]; then
+        ./notify.sh failed
+      fi
+  artifacts:
+    paths:
+      - web/dist/**
+      - reports/*.xml

@@ -1,0 +1,13 @@
+# Converted from .teamcity/Shop/buildTypes/Shop_Nightly.xml.
+name: nightly
+on:
+  workflow_dispatch:
+jobs:
+  shop-nightly:
+    name: Nightly
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Deploys the database (sqlcmd).
+      - name: Refresh test data
+        run: sqlcmd -S test-db -i refresh.sql

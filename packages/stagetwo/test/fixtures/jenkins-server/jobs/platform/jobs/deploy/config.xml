@@ -1,0 +1,48 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<flow-definition plugin="workflow-job@1436.vfa_244484591f">
+  <description>Deploys the platform; the script lives in the job</description>
+  <keepDependencies>false</keepDependencies>
+  <properties>
+    <hudson.model.ParametersDefinitionProperty>
+      <parameterDefinitions>
+        <hudson.model.BooleanParameterDefinition>
+          <name>DRY_RUN</name>
+          <defaultValue>true</defaultValue>
+        </hudson.model.BooleanParameterDefinition>
+      </parameterDefinitions>
+    </hudson.model.ParametersDefinitionProperty>
+    <org.jenkinsci.plugins.workflow.job.properties.PipelineTriggersJobProperty>
+      <triggers>
+        <jenkins.triggers.ReverseBuildTrigger>
+          <spec></spec>
+          <upstreamProjects>platform/build</upstreamProjects>
+        </jenkins.triggers.ReverseBuildTrigger>
+      </triggers>
+    </org.jenkinsci.plugins.workflow.job.properties.PipelineTriggersJobProperty>
+  </properties>
+  <definition class="org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition" plugin="workflow-cps@4018.vf02e01888da_f">
+    <script>pipeline {
+  agent { label &apos;linux&apos; }
+  environment {
+    KUBECONFIG_DATA = credentials(&apos;platform-kubeconfig&apos;)
+  }
+  stages {
+    stage(&apos;Plan&apos;) {
+      steps {
+        sh &apos;terraform plan -out plan.tfplan&apos;
+      }
+    }
+    stage(&apos;Apply&apos;) {
+      when { not { expression { params.DRY_RUN } } }
+      steps {
+        sh &apos;terraform apply plan.tfplan&apos;
+        slackSend channel: &apos;#platform&apos;, message: &quot;Deployed ${env.BUILD_NUMBER}&quot;
+      }
+    }
+  }
+}</script>
+    <sandbox>true</sandbox>
+  </definition>
+  <triggers/>
+  <disabled>false</disabled>
+</flow-definition>

@@ -1,0 +1,23 @@
+# A migration over the three test repositories next to this folder.
+
+[project]
+name = "shop-migration"
+to = "github"
+
+[[repos]]
+path = "../shop"
+
+[[repos]]
+path = "../teamcity"
+name = "shop-teamcity"
+
+[[repos]]
+path = "../full"
+
+[secrets]
+"shop-db-url" = "SHOP_DATABASE_URL"
+"env.DB_PASSWORD" = "DEPLOY_DB_PASSWORD"
+
+[runners.windows]
+github = "windows-2025"
+gitlab = "saas-windows-medium-amd64"

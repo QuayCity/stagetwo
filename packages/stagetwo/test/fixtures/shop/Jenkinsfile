@@ -1,0 +1,35 @@
+// The shop's main pipeline: build, test, then the database and the app.
+pipeline {
+    agent any
+    environment {
+        FLYWAY_URL = credentials('shop-db-url')
+    }
+    stages {
+        stage('Build') {
+            steps {
+                sh 'npm ci && npm run build'
+            }
+        }
+        stage("Test") {
+            steps {
+                sh 'npm test'
+            }
+        }
+        /*
+        stage('Lint') {
+            steps { sh 'npm run lint' }
+        }
+        */
+        stage('Migrate database') {
+            steps {
+                sh 'flyway -url=$FLYWAY_URL migrate'
+            }
+        }
+        stage('Deploy') {
+            when { branch 'main' }
+            steps {
+                sh './deploy.sh'
+            }
+        }
+    }
+}

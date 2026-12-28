@@ -1,0 +1,17 @@
+# Converted from .teamcity/settings.kts.
+stages:
+  - build
+  - deploydatabase
+build:
+  stage: build
+  script:
+    - |-
+      # script
+      dotnet build && dotnet test
+deploydatabase:
+  stage: deploydatabase
+  script:
+    - |-
+      # script
+      # Deploys the database (sqlpackage)
+      SqlPackage /Action:Publish /SourceFile:Shop.dacpac

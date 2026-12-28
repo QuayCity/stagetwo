@@ -1,0 +1,80 @@
+# Converted from .teamcity/settings.kts.
+name: teamcity
+on:
+  push:
+    branches:
+      - main
+      - release/*
+  pull_request:
+  schedule:
+    - cron: 30 2 * * *
+  workflow_dispatch:
+    inputs:
+      DEPLOY_TARGET:
+        description: Where to deploy
+        type: choice
+        default: test
+        options:
+          - test
+          - production
+env:
+  DEPLOY_TARGET: ${{ inputs.DEPLOY_TARGET || 'test' }}
+  BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
+  BUILD_NUMBER: ${{ github.run_number }}
+  APP: shop
+jobs:
+  build:
+    name: Build and test
+    if: (github.event_name == 'push') || (github.event_name == 'pull_request') || (github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        run: dotnet build Shop.sln -c Release
+      - name: Test
+        run: dotnet test Shop.Tests/Shop.Tests.csproj
+      - name: Version
+        run: |-
+          echo "Building ${APP} ${BUILD_NUMBER} on ${BRANCH_NAME}"
+          echo "$HOME is home"
+      - name: Artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: teamcity-artifacts
+          path: |-
+            Shop/bin/Release/**
+            reports/*.xml
+      - name: After (always)
+        if: always()
+        run: rm -rf tmp
+  deploy:
+    name: Deploy
+    needs:
+      - build
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Deploys the database (sqlpackage).
+      - name: Deploy database
+        shell: pwsh
+        env:
+          DEPLOY_TARGET: ${{ inputs.DEPLOY_TARGET || 'test' }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+        run: SqlPackage /Action:Publish /SourceFile:Shop.dacpac /TargetServerName:$env:DEPLOY_TARGET-db /TargetPassword:$env:DB_PASSWORD
+      - name: Notify
+        shell: cmd
+        env:
+          DEPLOY_TARGET: ${{ inputs.DEPLOY_TARGET || 'test' }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+        run: curl -X POST %TEAMCITY_SERVERURL%/notify
+  nightly:
+    name: Nightly refresh
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    container: flyway/flyway:11
+    steps:
+      - uses: actions/checkout@v7
+      # Deploys the database (flyway).
+      - name: Refresh test data
+        run: flyway -url=${TEST_DB_URL} clean migrate

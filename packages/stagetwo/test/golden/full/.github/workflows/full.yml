@@ -1,0 +1,80 @@
+# Converted from Jenkinsfile.
+name: full
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: 15 2 * * 1-5
+  workflow_dispatch:
+    inputs:
+      TARGET_ENV:
+        description: Where to deploy
+        type: string
+        default: test
+      DRY_RUN:
+        description: Only show what would change
+        type: boolean
+        default: true
+      REGION:
+        description: Region
+        type: choice
+        default: eu
+        options:
+          - eu
+          - us
+env:
+  TARGET_ENV: ${{ inputs.TARGET_ENV || 'test' }}
+  BUILD_NUMBER: ${{ github.run_number }}
+  APP: shop
+  DB: ${{ secrets.SHOP_DB }}
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    container: node:24
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        run: |-
+          echo "Building ${APP} #${BUILD_NUMBER} for ${TARGET_ENV}"
+          npm ci
+      - name: Build
+        working-directory: web
+        run: npm run build
+      - name: Build
+        uses: actions/upload-artifact@v7
+        with:
+          name: full-artifacts
+          path: |-
+            web/dist/**
+            reports/*.xml
+      - name: Release
+        if: (github.ref_name == 'main') || (startsWith(github.ref_name, 'release/'))
+        env:
+          REG_USER: ${{ secrets.REGISTRY_USER }}
+          REG_PASS: ${{ secrets.REGISTRY_PASSWORD }}
+        run: echo "$REG_PASS" | docker login -u "$REG_USER" --password-stdin
+      # Not converted (Jenkinsfile line 43); do this by hand, then remove this step:
+      # script {
+      #     def version = readFile('VERSION').trim()
+      #     currentBuild.displayName = version
+      # }
+      - name: 'Release: not converted yet'
+        if: (github.ref_name == 'main') || (startsWith(github.ref_name, 'release/'))
+        run: 'echo "Not converted from Jenkinsfile line 43: see the comment above this step in the workflow file." && exit 1'
+      # Not converted (Jenkinsfile line 47); do this by hand, then remove this step:
+      # slackSend channel: '#releases', message: 'Released'
+      - name: 'Release: not converted yet'
+        if: (github.ref_name == 'main') || (startsWith(github.ref_name, 'release/'))
+        run: 'echo "Not converted from Jenkinsfile line 47: see the comment above this step in the workflow file." && exit 1'
+      # Deploys the database (flyway).
+      - name: Release
+        if: (github.ref_name == 'main') || (startsWith(github.ref_name, 'release/'))
+        run: flyway -url=$DB migrate
+      - name: After (always)
+        if: always()
+        run: echo 'Done'
+      - name: After (on failure)
+        if: failure()
+        run: ./notify.sh failed

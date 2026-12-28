@@ -1,0 +1,64 @@
+# Converted from .teamcity/settings.kts.
+variables:
+  DEPLOY_TARGET:
+    value: test
+    options:
+      - test
+      - production
+    description: Where to deploy
+  BRANCH_NAME: $CI_COMMIT_REF_NAME
+  BUILD_NUMBER: $CI_PIPELINE_IID
+  APP: shop
+stages:
+  - build
+  - deploy
+  - nightly
+build:
+  stage: build
+  rules:
+    - if: ($CI_PIPELINE_SOURCE == "push") || ($CI_PIPELINE_SOURCE == "merge_request_event") || ($CI_PIPELINE_SOURCE == "web")
+  script:
+    - |-
+      # Build
+      dotnet build Shop.sln -c Release
+    - |-
+      # Test
+      dotnet test Shop.Tests/Shop.Tests.csproj
+    - |-
+      # Version
+      echo "Building ${APP} ${BUILD_NUMBER} on ${BRANCH_NAME}"
+      echo "$HOME is home"
+  after_script:
+    - |-
+      # After (always)
+      rm -rf tmp
+  artifacts:
+    paths:
+      - Shop/bin/Release/**
+      - reports/*.xml
+deploy:
+  stage: deploy
+  needs:
+    - build
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "web"
+  tags:
+    - windows
+  script:
+    - |-
+      # Deploy database
+      # Deploys the database (sqlpackage)
+      SqlPackage /Action:Publish /SourceFile:Shop.dacpac /TargetServerName:$env:DEPLOY_TARGET-db /TargetPassword:$env:DB_PASSWORD
+    - |-
+      # Notify
+      curl -X POST $env:TEAMCITY_SERVERURL/notify
+nightly:
+  stage: nightly
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+  image: flyway/flyway:11
+  script:
+    - |-
+      # Refresh test data
+      # Deploys the database (flyway)
+      flyway -url=${TEST_DB_URL} clean migrate

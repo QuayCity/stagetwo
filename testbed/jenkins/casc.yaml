@@ -1,0 +1,71 @@
+# The testbed's Jenkins. Passwords come from compose.yml; they are for this local testbed only.
+jenkins:
+  systemMessage: "StageTwo testbed"
+  numExecutors: 0
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: admin
+          password: "${JENKINS_ADMIN_PASSWORD}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+  nodes:
+    - permanent:
+        name: dotnet
+        labelString: "linux dotnet"
+        numExecutors: 2
+        remoteFS: /home/jenkins/agent
+        launcher:
+          inbound:
+            webSocket: true
+    # The old Windows build machine: still configured, never online.
+    - permanent:
+        name: build-win01
+        labelString: "windows msbuild"
+        numExecutors: 1
+        remoteFS: 'C:\jenkins'
+        launcher:
+          inbound:
+            webSocket: true
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - usernamePassword:
+              scope: GLOBAL
+              id: gitea
+              description: Gitea checkout
+              username: stagetwo
+              password: "${GITEA_PASSWORD}"
+          - usernamePassword:
+              scope: GLOBAL
+              id: shop-sql
+              description: SQL Server login for the shop databases
+              username: sa
+              password: "${MSSQL_SA_PASSWORD}"
+          - string:
+              scope: GLOBAL
+              id: deploy-token
+              description: Token for the deploy target
+              secret: "${DEPLOY_TOKEN}"
+
+unclassified:
+  location:
+    url: http://localhost:18080/
+  globalLibraries:
+    libraries:
+      - name: build-lib
+        defaultVersion: main
+        implicit: false
+        retriever:
+          modernSCM:
+            scm:
+              git:
+                remote: http://gitea:3000/stagetwo/pipeline-library.git
+                credentialsId: gitea
+
+jobs:
+  - file: /usr/share/jenkins/casc/jobs.groovy

@@ -1,0 +1,56 @@
+// The application and its database: build, an EF Core migrations bundle, migrate, deploy.
+pipeline {
+    agent { label 'dotnet' }
+    parameters {
+        choice(name: 'ENVIRONMENT', choices: ['test', 'production'], description: 'Where to deploy')
+        booleanParam(name: 'MIGRATE', defaultValue: true, description: 'Run the database migrations')
+    }
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+    }
+    environment {
+        DOTNET_CLI_TELEMETRY_OPTOUT = '1'
+        DB_NAME = "${params.ENVIRONMENT == 'production' ? 'Shop' : 'Shop_test'}"
+    }
+    stages {
+        stage('Build') {
+            steps {
+                sh 'dotnet tool restore'
+                sh 'dotnet build shop-db.sln -c Release'
+                sh 'dotnet publish src/Shop.Web/Shop.Web.csproj -c Release --no-build -o out/web'
+            }
+        }
+        stage('Migrations bundle') {
+            steps {
+                sh 'dotnet ef migrations bundle --project src/Shop.Data --configuration Release --self-contained -r linux-x64 -o out/efbundle --force'
+                sh 'dotnet ef migrations script --project src/Shop.Data --idempotent -o out/migrate.sql'
+                archiveArtifacts artifacts: 'out/efbundle, out/migrate.sql'
+            }
+        }
+        stage('Migrate database') {
+            when { expression { params.MIGRATE } }
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'shop-sql', usernameVariable: 'DB_USER', passwordVariable: 'DB_PASSWORD')]) {
+                    sh './out/efbundle --connection "Server=mssql;Database=$DB_NAME;User Id=$DB_USER;Password=$DB_PASSWORD;TrustServerCertificate=True"'
+                }
+            }
+        }
+        stage('Deploy') {
+            when {
+                anyOf {
+                    branch 'main'
+                    expression { params.ENVIRONMENT == 'test' }
+                }
+            }
+            steps {
+                sh 'rm -rf /deploy/shop-web/$ENVIRONMENT && mkdir -p /deploy/shop-web/$ENVIRONMENT && cp -r out/web/. /deploy/shop-web/$ENVIRONMENT/'
+            }
+        }
+    }
+    post {
+        failure {
+            echo "Shop deployment to ${params.ENVIRONMENT} failed"
+        }
+    }
+}

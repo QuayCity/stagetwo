@@ -1,0 +1,41 @@
+{
+  "name": "stagetwo",
+  "version": "0.1.0",
+  "description": "Move pipelines from Jenkins and TeamCity to GitHub Actions, Azure DevOps and GitLab",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/QuayCity/stagetwo.git"
+  },
+  "homepage": "https://github.com/QuayCity/stagetwo",
+  "bugs": {
+    "url": "https://github.com/QuayCity/stagetwo/issues"
+  },
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "stagetwo": "./src/cli/main.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "node --test \"src/**/*.test.ts\"",
+    "test:cli": "node --test \"test/*.test.ts\"",
+    "build:cli": "node scripts/build-cli.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "esbuild": "^0.28.2",
+    "postject": "^1.0.0-alpha.6",
+    "typescript": "^7.0.2",
+    "yaml": "^2.9.1"
+  },
+  "allowScripts": {
+    "esbuild": true
+  },
+  "dependencies": {
+    "smol-toml": "^1.9.1"
+  }
+}

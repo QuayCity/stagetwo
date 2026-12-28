@@ -1,0 +1,16 @@
+# Converted from ci/Jenkinsfile.release.
+name: release
+on:
+  push:
+  pull_request:
+jobs:
+  build:
+    name: Build
+    runs-on:
+      - self-hosted
+      - windows
+    steps:
+      - uses: actions/checkout@v7
+      - name: Package
+        shell: cmd
+        run: msbuild Shop.sln /p:Configuration=Release

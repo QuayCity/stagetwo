@@ -1,0 +1,14 @@
+{
+  "name": "stagetwo-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:ui": "playwright test --project=ui",
+    "test:app": "playwright test --project=app",
+    "screenshots": "playwright test --project=docs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.13.0",
+    "@playwright/test": "^1.64.0"
+  }
+}

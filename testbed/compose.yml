@@ -1,0 +1,66 @@
+# Build servers to try StageTwo on: a git server, SQL Server, and Jenkins.
+# Start it with ./up.sh. The passwords are for this local testbed only.
+name: stagetwo-testbed
+
+x-passwords: &passwords
+  GITEA_PASSWORD: ${GITEA_PASSWORD:-stagetwo}
+  JENKINS_ADMIN_PASSWORD: ${JENKINS_ADMIN_PASSWORD:-stagetwo}
+  MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-Testbed!2026}
+  DEPLOY_TOKEN: ${DEPLOY_TOKEN:-not-a-real-token}
+
+services:
+  gitea:
+    image: gitea/gitea:1.22
+    environment:
+      GITEA__security__INSTALL_LOCK: "true"
+      GITEA__server__ROOT_URL: http://gitea:3000/
+      GITEA__service__DISABLE_REGISTRATION: "true"
+      GITEA__repository__ENABLE_PUSH_CREATE_USER: "true"
+      GITEA__repository__DEFAULT_PUSH_CREATE_PRIVATE: "false"
+      GITEA__repository__DEFAULT_BRANCH: main
+    ports: ["3000:3000"]
+    volumes: [gitea:/data]
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:3000/api/healthz"]
+      interval: 5s
+      retries: 30
+
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-Testbed!2026}
+    ports: ["14330:1433"]
+    volumes: [mssql:/var/opt/mssql]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' -b -o /dev/null"]
+      interval: 5s
+      retries: 30
+
+  jenkins:
+    profiles: [jenkins]
+    build: jenkins
+    environment: *passwords
+    ports: ["18080:8080"]
+    volumes: [jenkins:/var/jenkins_home]
+    depends_on:
+      gitea: { condition: service_healthy }
+
+  jenkins-agent:
+    profiles: [jenkins]
+    build: jenkins/agent
+    environment:
+      JENKINS_URL: http://jenkins:8080
+      JENKINS_AGENT_NAME: dotnet
+      JENKINS_WEB_SOCKET: "true"
+      JENKINS_USER: admin
+      JENKINS_PASSWORD: ${JENKINS_ADMIN_PASSWORD:-stagetwo}
+    volumes: [deploy:/deploy]
+    depends_on: [jenkins, mssql]
+
+volumes:
+  gitea:
+  mssql:
+  jenkins:
+  deploy:

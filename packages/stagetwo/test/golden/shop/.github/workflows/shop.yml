@@ -1,0 +1,23 @@
+# Converted from Jenkinsfile.
+name: shop
+on:
+  push:
+  pull_request:
+env:
+  FLYWAY_URL: ${{ secrets.SHOP_DB_URL }}
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        run: npm ci && npm run build
+      - name: Test
+        run: npm test
+      # Deploys the database (flyway).
+      - name: Migrate database
+        run: flyway -url=$FLYWAY_URL migrate
+      - name: Deploy
+        if: github.ref_name == 'main'
+        run: ./deploy.sh

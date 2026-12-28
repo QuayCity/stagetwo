@@ -1,0 +1,2 @@
+@Library('shop-steps@v2') _
+dotnetApp(target: 'orders')

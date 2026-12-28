@@ -1,0 +1,20 @@
+# Converted from Jenkinsfile.
+variables:
+  FLYWAY_URL: $SHOP_DB_URL
+build:
+  script:
+    - |-
+      # Build
+      npm ci && npm run build
+    - |-
+      # Test
+      npm test
+    - |-
+      # Migrate database
+      # Deploys the database (flyway)
+      flyway -url=$FLYWAY_URL migrate
+    - |-
+      # Deploy (only when the condition holds)
+      if [ "${CI_COMMIT_BRANCH:-}" = "main" ]; then
+        ./deploy.sh
+      fi

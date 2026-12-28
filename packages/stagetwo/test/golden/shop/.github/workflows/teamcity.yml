@@ -1,0 +1,20 @@
+# Converted from .teamcity/settings.kts.
+name: teamcity
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    name: Build and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: script
+        run: dotnet build && dotnet test
+  deploydatabase:
+    name: Deploy database
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Deploys the database (sqlpackage).
+      - name: script
+        run: SqlPackage /Action:Publish /SourceFile:Shop.dacpac

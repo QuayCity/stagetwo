@@ -1,0 +1,25 @@
+# Converted from .teamcity/Shop/buildTypes/Shop_Nightly.xml, .teamcity/settings.kts, Jenkinsfile, ci/Jenkinsfile.release: each runs as a child pipeline.
+nightly:
+  trigger:
+    include: .gitlab/ci/nightly.yml
+    strategy: depend
+    forward:
+      pipeline_variables: true
+teamcity:
+  trigger:
+    include: .gitlab/ci/teamcity.yml
+    strategy: depend
+    forward:
+      pipeline_variables: true
+shop:
+  trigger:
+    include: .gitlab/ci/shop.yml
+    strategy: depend
+    forward:
+      pipeline_variables: true
+release:
+  trigger:
+    include: .gitlab/ci/release.yml
+    strategy: depend
+    forward:
+      pipeline_variables: true

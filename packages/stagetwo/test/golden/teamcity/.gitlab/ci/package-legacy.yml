@@ -1,0 +1,29 @@
+# Converted from .teamcity/Legacy/buildTypes/Legacy_Package.xml.
+# Not converted (.teamcity/Legacy/buildTypes/Legacy_Package.xml line 26):
+# runner 'Upload' (jetbrains.nunit)
+#   nunit_path = tools/nunit
+# Do these by hand, then remove their lines from the script.
+legacy-package:
+  script:
+    - |-
+      # Restore
+      (
+        export CONFIGURATION="Release"
+        nuget restore Legacy.sln
+        msbuild Legacy.sln /p:Configuration=${CONFIGURATION}
+      )
+    - |-
+      # Pack
+      (
+        export CONFIGURATION="Release"
+        mvn package -DskipTests "-Dkey=${NUGET_KEY}"
+      )
+    - |-
+      # Upload
+      (
+        export CONFIGURATION="Release"
+        echo "Not converted from .teamcity/Legacy/buildTypes/Legacy_Package.xml line 26: see the comment above this job." && exit 1
+      )
+  artifacts:
+    paths:
+      - out/*.nupkg

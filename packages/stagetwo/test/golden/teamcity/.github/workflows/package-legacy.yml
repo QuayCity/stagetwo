@@ -1,0 +1,33 @@
+# Converted from .teamcity/Legacy/buildTypes/Legacy_Package.xml.
+name: package-legacy
+on:
+  schedule:
+    - cron: 0 4 * * 0
+jobs:
+  legacy-package:
+    name: Package legacy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Restore
+        env:
+          CONFIGURATION: Release
+          NUGET_KEY: ${{ secrets.NUGET_KEY }}
+        run: |-
+          nuget restore Legacy.sln
+          msbuild Legacy.sln /p:Configuration=${CONFIGURATION}
+      - name: Pack
+        env:
+          CONFIGURATION: Release
+          NUGET_KEY: ${{ secrets.NUGET_KEY }}
+        run: mvn package -DskipTests "-Dkey=${NUGET_KEY}"
+      # Not converted (.teamcity/Legacy/buildTypes/Legacy_Package.xml line 26); do this by hand, then remove this step:
+      # runner 'Upload' (jetbrains.nunit)
+      #   nunit_path = tools/nunit
+      - name: 'Upload: not converted yet'
+        run: 'echo "Not converted from .teamcity/Legacy/buildTypes/Legacy_Package.xml line 26: see the comment above this step in the workflow file." && exit 1'
+      - name: Artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: package-legacy-artifacts
+          path: out/*.nupkg

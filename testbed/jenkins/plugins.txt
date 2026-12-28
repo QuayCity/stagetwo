@@ -1,0 +1,17 @@
+configuration-as-code
+job-dsl
+cloudbees-folder
+workflow-aggregator
+workflow-multibranch
+pipeline-groovy-lib
+git
+credentials-binding
+junit
+matrix-project
+msbuild
+copyartifact
+parameterized-trigger
+timestamper
+ws-cleanup
+build-timeout
+mailer

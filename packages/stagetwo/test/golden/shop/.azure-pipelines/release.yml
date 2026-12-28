@@ -1,0 +1,18 @@
+# Converted from ci/Jenkinsfile.release.
+trigger:
+  branches:
+    include:
+      - '*'
+pr:
+  branches:
+    include:
+      - '*'
+jobs:
+  - job: build
+    displayName: Build
+    pool:
+      name: windows
+    steps:
+      - checkout: self
+      - script: msbuild Shop.sln /p:Configuration=Release
+        displayName: Package

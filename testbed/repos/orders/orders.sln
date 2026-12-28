@@ -1,0 +1,43 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{8FF7FD4D-EABD-4C1F-9F10-0C0DD0E1F298}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orders.Core", "src\Orders.Core\Orders.Core.csproj", "{C44B52D3-D2C1-4F7C-AF6D-0D0AACBE1250}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orders.Api", "src\Orders.Api\Orders.Api.csproj", "{FDD716D1-E629-4B5F-B698-46C65643A4C9}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{E92D6842-013B-4F66-BE46-AB96C54C60F3}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orders.Tests", "tests\Orders.Tests\Orders.Tests.csproj", "{08252CF9-AE86-4669-87E7-FDA6D1F38453}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{C44B52D3-D2C1-4F7C-AF6D-0D0AACBE1250}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C44B52D3-D2C1-4F7C-AF6D-0D0AACBE1250}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C44B52D3-D2C1-4F7C-AF6D-0D0AACBE1250}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C44B52D3-D2C1-4F7C-AF6D-0D0AACBE1250}.Release|Any CPU.Build.0 = Release|Any CPU
+		{FDD716D1-E629-4B5F-B698-46C65643A4C9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FDD716D1-E629-4B5F-B698-46C65643A4C9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FDD716D1-E629-4B5F-B698-46C65643A4C9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FDD716D1-E629-4B5F-B698-46C65643A4C9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{08252CF9-AE86-4669-87E7-FDA6D1F38453}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{08252CF9-AE86-4669-87E7-FDA6D1F38453}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{08252CF9-AE86-4669-87E7-FDA6D1F38453}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{08252CF9-AE86-4669-87E7-FDA6D1F38453}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{C44B52D3-D2C1-4F7C-AF6D-0D0AACBE1250} = {8FF7FD4D-EABD-4C1F-9F10-0C0DD0E1F298}
+		{FDD716D1-E629-4B5F-B698-46C65643A4C9} = {8FF7FD4D-EABD-4C1F-9F10-0C0DD0E1F298}
+		{08252CF9-AE86-4669-87E7-FDA6D1F38453} = {E92D6842-013B-4F66-BE46-AB96C54C60F3}
+	EndGlobalSection
+EndGlobal
